@@ -26,6 +26,20 @@ button, select, input { font: inherit; touch-action: manipulation; }
 button { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
+.home-screen { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: max(32px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background: #f8f8f5 url('/bgs/optimized/22-blue-and-white.webp') center / cover no-repeat; }
+.home-content { width: min(100%, 420px); padding: 42px 36px; border: 1px solid #ffffffb3; background: #ffffffeb; box-shadow: 0 18px 70px #25344d16; text-align: center; }
+.home-content h1 { margin: 0; color: var(--ink); font: 400 clamp(44px, 9vw, 62px)/1 var(--display); letter-spacing: -1px; text-transform: uppercase; }
+.home-content h1 span { color: var(--accent); font-style: italic; }
+.home-subtitle { margin: 14px 0 32px; color: var(--ink-soft); font-size: 14px; }
+.home-actions { display: grid; gap: 10px; }
+.home-loading { min-height: 100svh; display: grid; place-items: center; margin: 0; color: var(--ink-soft); }
+.home-action { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 54px; padding: 14px 18px; border: 1px solid var(--line-strong); background: #ffffff; color: var(--ink); text-align: left; text-decoration: none; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; cursor: pointer; }
+.home-action span { font-size: 20px; line-height: 1; }
+.home-action:hover:not(:disabled) { background: var(--surface); }
+.home-action:disabled { cursor: default; opacity: .6; }
+.home-action-primary, .home-action-primary:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); color: #fff; }
+@media (max-width: 420px) { .home-content { padding: 36px 24px; } }
+
 .game-viewport { display: flex; min-height: 100vh; min-height: 100svh; color: var(--ink); touch-action: pan-x pan-y; }
 .game-wrapper { width: 1024px; max-width: 100%; height: auto; margin: auto; overflow: visible; background: var(--paper); }
 .game-wrapper.is-loading { visibility: hidden; }
@@ -56,6 +70,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:f
 .game-layout { margin-bottom: auto; display: grid; grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); align-items: start; gap: 18px; margin-top: 16px; }
 .play-column { min-width: 0; }
 .play-card { height: 315px; display: grid; grid-template-rows: 25px minmax(0, 1fr) 48px; gap: 12px; overflow: hidden; padding: 22px 26px 28px; border-radius: 2px; background: var(--dice-surface) var(--game-background) center / cover no-repeat; }
+.game-play-card { position: relative; isolation: isolate; }
+.theme-crossfade { position: absolute; z-index: -1; inset: 0; background: center / cover no-repeat; pointer-events: none; animation: theme-fade-out 600ms ease both; }
+@keyframes theme-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .theme-crossfade { animation: none; opacity: 0; } }
+.background-load-error { margin: 12px 0; color: var(--ink-soft); text-align: center; }
+.background-load-error button { border: 0; background: transparent; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .play-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .scorecard-toggle { display: none; }
 .round-mini { font-size: 12px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; white-space: nowrap; }
@@ -163,6 +183,25 @@ button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:f
 .rules-steps strong { margin-right: 5px; color: var(--ink); font-weight: 600; }
 .rules-modal .rules-note { padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
 .rules-done { margin-top: 18px; }
+.how-to-play { height: min(560px, calc(100dvh - 40px)); max-height: calc(100dvh - 40px); padding: 30px; overflow: hidden; background: linear-gradient(#ffffffed, #ffffffed), url('/bgs/optimized/22-blue-and-white.webp') center / cover no-repeat; }
+.how-to-play[open] { display: flex; flex-direction: column; }
+.how-to-play::backdrop { background: rgba(0, 0, 0, .4); }
+.how-to-play .rules-progress { margin: 0 48px 14px 0; color: var(--muted); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+.rules-page { flex: 1; min-height: 0; overflow-y: auto; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
+.rules-subtitle { display: block; margin-top: 5px; color: var(--ink-soft); font: 400 15px/1.4 var(--sans); letter-spacing: 0; text-transform: uppercase; }
+.rules-page p { margin: 0 0 14px; }
+.rules-page ul, .rules-page ol { margin: 0 0 14px; padding-left: 20px; }
+.rules-page li { margin-bottom: 6px; }
+.rules-page strong { color: var(--ink); }
+.how-to-play .rules-dice-example { display: grid; grid-template-rows: 1fr; place-items: center; height: 110px; margin: 4px 0 18px; padding: 4px; background-image: url('/bgs/optimized/22-blue-and-white.webp'); }
+.rules-dice-example .dice-tray { gap: clamp(5px, 2vw, 10px); }
+.rules-dice-example .die-button { flex: 0 0 52px; width: 52px; height: 86px; }
+.rules-dice-example .die-scene { --die-size: 45px; width: 52px; height: 80px; }
+.rules-dice-example .hold-caption { bottom: 0; }
+@media (max-width: 420px) { .rules-dice-example { --example-die-width: clamp(34px, (100vw - 160px) / 5, 38px); } .rules-dice-example .dice-tray { gap: 8px; } .rules-dice-example .die-button { flex-basis: var(--example-die-width); width: var(--example-die-width); } .rules-dice-example .die-scene { --die-size: 32px; width: var(--example-die-width); height: 68px; } }
+.rules-navigation { display: flex; flex-shrink: 0; gap: 12px; margin-top: 22px; }
+.rules-navigation .header-button { min-width: 0; flex: 1; }
+.rules-navigation .rules-done { flex: 1; margin: 0; }
 .sign-in-prompt { padding-top: 60px; }
 .sign-in-prompt h2, .sign-in-prompt > p { text-align: center; }
 .sign-in-prompt h2 { margin-right: 0; }

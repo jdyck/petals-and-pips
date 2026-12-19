@@ -42,6 +42,7 @@ function worker({ failAsset, offline = false } = {}) {
       return new Response(`<link href="/_next/static/chunks/game.css" rel="stylesheet"><script src="/_next/static/chunks/game.js"></script><main>${pathname}</main>`);
     }
     if (pathname.endsWith(".css")) return new Response("@font-face { src: url('../media/game.woff2') format('woff2'); }");
+    if (pathname === "/_next/static/chunks/game.js") return new Response('load("static/chunks/lazy-game.js")');
     return new Response("asset");
   }
   vm.runInNewContext(source, { self, caches, fetch, URL, Response });
@@ -64,13 +65,13 @@ test("offline setup includes both games, JavaScript, CSS, fonts and Home Screen 
   const app = worker();
   await app.dispatch("install");
   assert.equal(app.skipped, true);
-  for (const asset of ["/", "/pass-and-play", "/_next/static/chunks/game.js", "/_next/static/chunks/game.css", "/_next/static/media/game.woff2", "/manifest.webmanifest", "/favicon.ico", "/icon.svg", "/icons/pips-and-petals-192.png", "/icons/pips-and-petals-512.png", "/apple-icon.png"]) {
+  for (const asset of ["/", "/pass-and-play", "/_next/static/chunks/game.js", "/_next/static/chunks/lazy-game.js", "/_next/static/chunks/game.css", "/_next/static/media/game.woff2", "/manifest.webmanifest", "/favicon.ico", "/icon.svg", "/icons/pips-and-petals-192.png", "/icons/pips-and-petals-512.png", "/apple-icon.png"]) {
     assert.ok(app.fetched.includes(asset), `Missing precached asset ${asset}`);
   }
 });
 
 test("a missing script, font or theme prevents activation of an incomplete offline app", async () => {
-  for (const failAsset of ["/_next/static/chunks/game.js", "/_next/static/media/game.woff2", "/bgs/themes.json", themes[0].background]) {
+  for (const failAsset of ["/_next/static/chunks/game.js", "/_next/static/chunks/lazy-game.js", "/_next/static/media/game.woff2", "/bgs/themes.json", themes[0].background]) {
     const app = worker({ failAsset });
     await assert.rejects(app.dispatch("install"), /Unable to cache/);
     assert.equal(app.skipped, false);
@@ -98,7 +99,9 @@ test("both launch routes and their assets work offline, including URL query stri
     assert.match(await response.text(), new RegExp(`<main>${route}</main>`));
   }
   const response = await app.dispatch("fetch", { url: origin + "/_next/static/chunks/game.js", method: "GET", destination: "script" });
-  assert.equal(await response.text(), "asset");
+  assert.match(await response.text(), /lazy-game\.js/);
+  const lazy = await app.dispatch("fetch", { url: origin + "/_next/static/chunks/lazy-game.js", method: "GET", destination: "script" });
+  assert.equal(await lazy.text(), "asset");
 });
 
 test("activation removes old game caches and preserves unrelated caches", async () => {

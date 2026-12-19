@@ -140,6 +140,74 @@ export function ScorecardPopup({ children, onClose }: { children: ReactNode; onC
   </dialog>;
 }
 
+function RollAndHoldExample() {
+  const [rolling, setRolling] = useState(false);
+  const [rollId, setRollId] = useState(0);
+  const [held, setHeld] = useState([false, false, false, false, false]);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    function schedule() {
+      timers.forEach(clearTimeout);
+      timers = [];
+      setRolling(false);
+      if (motion.matches) {
+        setHeld([true, false, false, true, false]);
+        return;
+      }
+      function cycle() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        setHeld([false, false, false, false, false]);
+        setRollId((id) => id + 1);
+        setRolling(true);
+        timers.push(setTimeout(() => setRolling(false), ROLL_DURATION));
+        timers.push(setTimeout(() => setHeld([true, false, false, false, false]), ROLL_DURATION + 500));
+        timers.push(setTimeout(() => setHeld([true, false, false, true, false]), ROLL_DURATION + 1300));
+        timers.push(setTimeout(cycle, 6000));
+      }
+      cycle();
+    }
+    schedule();
+    motion.addEventListener("change", schedule);
+    return () => { timers.forEach(clearTimeout); motion.removeEventListener("change", schedule); };
+  }, []);
+
+  return <div className="play-card rules-dice-example" role="img" aria-label="Five dice roll, then two dice are held one at a time.">
+    <div aria-hidden="true"><Dice values={[5, 4, 3, 5, 2]} held={held} rolling={rolling} rollId={rollId} /></div>
+  </div>;
+}
+
+export function HowToPlay({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    const modal = dialog.current!;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+
+  const pages = [
+    { title: "The goal", content: <><p>You have 13 rounds and 13 spots on your scorecard. Fill one open spot each round and aim for the highest total.</p><p>Each spot can be used only once, so choose carefully.</p></> },
+    { title: "Roll and hold", content: <><RollAndHoldExample /><p>Each round, roll all five dice. You have up to three rolls to make your best hand.</p><p>Tap a die to hold it for your next roll; tap it again to release it. You don’t have to use all three rolls.</p></> },
+    { title: "Scoring: choose a score", content: <><p>When you’re ready, choose an open spot on your scorecard for your hand. Each spot can be used only once.</p><p>The game suggests up to three scores. Tap one to keep it, or choose <strong>Choose another score</strong> to pick any open spot, even for zero points.</p></> },
+    { title: "Scoring: upper section", content: <><p>For Ones through Sixes, add only the dice matching that spot. For example, three fours score 12 in Fours.</p><p>Score at least <strong>63 points</strong> in the upper section and earn a <strong>35-point bonus</strong>.</p></> },
+    { title: "Scoring: lower section", content: <><p>Make combinations, a little like poker hands:</p><ul><li><strong>Three or four of a kind:</strong> add all five dice.</li><li><strong>Full house:</strong> three of one value and two of another, 25 points.</li><li><strong>Small straight:</strong> four values in a row, 30 points.</li><li><strong>Large straight:</strong> five values in a row, 40 points.</li><li><strong>Five of a kind:</strong> five matching dice, 50 points.</li><li><strong>Chance:</strong> add all five dice, with no pattern needed.</li></ul></> },
+    { title: "Bonus five of a kind", content: <><p>Your first five of a kind automatically scores 50 and ends your turn. Each later one earns a <strong>100-point bonus</strong> and fills another open spot:</p><ol><li>If the matching upper spot is open, the game fills it automatically. For example, five fours score 20 in Fours.</li><li>If that spot is already filled, choose an open spot in the lower section. Full house and straights get their usual points; three of a kind, four of a kind, and Chance add all five dice.</li><li>If the lower section is full, the game fills an open upper spot automatically.</li></ol><p>If you entered zero in Five of a kind, later five-of-a-kind rolls don’t earn the bonus.</p></> },
+  ];
+
+  return <dialog ref={dialog} className="rules-modal how-to-play" aria-labelledby="rules-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <button className="modal-close" type="button" onClick={onClose} aria-label="Close rules">×</button>
+    <p className="rules-progress">How to play · {page + 1} of {pages.length}</p>
+    <div className="rules-page" aria-live="polite"><h2 id="rules-title">{pages[page].title.startsWith("Scoring: ") ? <>Scoring<span className="rules-subtitle">{pages[page].title.slice("Scoring: ".length)}</span></> : pages[page].title}</h2>{pages[page].content}</div>
+    <nav className="rules-navigation" aria-label="How to play pages">
+      {page > 0 && <button className="header-button" type="button" onClick={() => setPage(page - 1)}>Back</button>}
+      <button className="rules-done" type="button" onClick={() => page === pages.length - 1 ? onClose() : setPage(page + 1)}>{page === pages.length - 1 ? "Got it" : "Next"}</button>
+    </nav>
+  </dialog>;
+}
+
 export function SuggestedScore({ suggestion, onChoose }: { suggestion: ReturnType<typeof rankScoreOptions>[number] | undefined; onChoose: (index: number) => void }) {
   const [previous, setPrevious] = useState(suggestion);
   useEffect(() => { if (suggestion) setPrevious(suggestion); }, [suggestion?.category.id, suggestion?.points, suggestion?.index]);
@@ -151,7 +219,7 @@ export function SuggestedScore({ suggestion, onChoose }: { suggestion: ReturnTyp
   </button>;
 }
 
-export default function Game({ initialMode = "solo", initialState, initialTheme, online, leaderboard = false }: { leaderboard?: boolean; initialMode?: GameMode; initialState?: GameState; initialTheme?: GameTheme; online?: { state: GameState; seat: number; count: number; forfeited: boolean; busy: boolean; rolling: boolean; act: (action: "roll" | "hold" | "score", index?: number) => void; leave: () => void; opponent: string } }) {
+export default function Game({ initialMode = "solo", initialState, initialTheme, online, leaderboard = false, initialSetup = false }: { leaderboard?: boolean; initialSetup?: boolean; initialMode?: GameMode; initialState?: GameState; initialTheme?: GameTheme; online?: { state: GameState; seat: number; count: number; forfeited: boolean; busy: boolean; rolling: boolean; act: (action: "roll" | "hold" | "score", index?: number) => void; leave: () => void; opponent: string } }) {
   const { isLoaded, isSignedIn, user } = useUser();
   const { openUserProfile } = useClerk();
   const [screenName, setScreenName] = useState<string | null>(null);
@@ -207,6 +275,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
   const state = online?.state ?? localState;
   // Keep the server and first client render identical, then pick the opening theme.
   const [theme, setTheme] = useState(initialTheme ?? DEFAULT_GAME_THEME);
+  const [displayedTheme, setDisplayedTheme] = useState(() => ({ theme: initialTheme ?? DEFAULT_GAME_THEME, previous: null as string | null, version: 0 }));
   const [themeChosen, setThemeChosen] = useState(!!initialTheme);
   const [loadedBackground, setLoadedBackground] = useState<string | null>(initialTheme?.background ?? null);
   const [continuingOnline, setContinuingOnline] = useState(!!initialState);
@@ -222,13 +291,20 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
     let cancelled = false;
     setBackgroundError(false);
     void Promise.all([loadGameBackground(theme.background), document.fonts.ready])
-      .then(() => { if (!cancelled) setLoadedBackground(theme.background); })
+      .then(() => {
+        if (cancelled) return;
+        setDisplayedTheme((current) => current.theme.background === theme.background ? current : {
+          theme, previous: current.theme.background, version: current.version + 1,
+        });
+        setLoadedBackground(theme.background);
+      })
       .catch(() => { if (!cancelled) setBackgroundError(true); });
     return () => { cancelled = true; };
   }, [theme.background, themeChosen, loadAttempt]);
   const [helpOpen, setHelpOpen] = useState(false);
 
   const [signInPromptDismissed, setSignInPromptDismissed] = useState<boolean | null>(null);
+  const [soloGameStarted, setSoloGameStarted] = useState(false);
   useEffect(() => {
     try { setSignInPromptDismissed(sessionStorage.getItem("pips-declined-sign-in") === "1"); }
     catch { setSignInPromptDismissed(false); }
@@ -237,7 +313,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
     try { sessionStorage.setItem("pips-declined-sign-in", "1"); } catch { /* Keep the choice for this visit. */ }
     setSignInPromptDismissed(true);
   }
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(initialSetup);
   const [lobbyOpen, setLobbyOpen] = useState(false);
   useEffect(() => {
     if (leaderboard) return;
@@ -290,9 +366,12 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
   const isBusy = phase === "computer" || !onlineTurn;
   const humanTurn = onlineTurn && (phase === "ready" || phase === "playing" || (!!online && phase === "handoff"));
   const diceVisible = phase !== "handoff" && phase !== "finished";
-  const loading = !leaderboard && (!themeChosen || loadedBackground !== theme.background || (diceVisible && !continuingOnline && !readyDice.every(Boolean)));
-  const showSignInPrompt = !leaderboard && !online && !loading && isLoaded && !isSignedIn && signInPromptDismissed === false;
-  const canStartRoll = !loading && humanTurn && !rolling && rollsLeft > 0 && !celebration;
+  const preparing = !leaderboard && (!themeChosen || !loadedBackground || (diceVisible && !continuingOnline && !readyDice.every(Boolean)));
+  const [hasShownGame, setHasShownGame] = useState(false);
+  useEffect(() => { if (!preparing) setHasShownGame(true); }, [preparing]);
+  const loading = preparing && !hasShownGame;
+  const showSignInPrompt = soloGameStarted && state.mode === "solo" && !setupOpen && !leaderboard && !online && !preparing && isLoaded && !isSignedIn && signInPromptDismissed === false;
+  const canStartRoll = !preparing && humanTurn && !rolling && rollsLeft > 0 && !celebration;
   const canRoll = canStartRoll && !(dice.length > 0 && held.every(Boolean));
   const canScore = (phase === "playing" || (!!online && phase === "handoff")) && humanTurn && dice.length === 5 && !rolling && !celebration;
   const round = Math.min(13, Math.min(...players.map((item) => item.scores.filter((score) => score !== null).length)) + 1);
@@ -354,6 +433,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
   }
 
   function startGame(mode: GameMode) {
+    setSoloGameStarted(mode === "solo");
     setContinuingOnline(false);
     setTheme(randomGameTheme(theme.id));
     setPlayersWhoHeld([]);
@@ -411,7 +491,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
       </div>
   );
 
-  return <div className="game-viewport" style={gameThemeStyle(theme)} data-theme={theme.id}>
+  return <div className="game-viewport" style={gameThemeStyle(displayedTheme.theme)} data-theme={displayedTheme.theme.id}>
     {loading && <GameLoading error={backgroundError} onRetry={() => { setBackgroundError(false); setLoadAttempt((attempt) => attempt + 1); }} />}
     <div className={`game-wrapper${loading ? " is-loading" : ""}`} inert={loading} aria-hidden={loading} aria-busy={loading}><main className="page-shell">
     <header className="topbar">
@@ -424,8 +504,9 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
             <button type="button" onClick={() => { setMenuOpen(false); if (leaderboard) window.location.href = "/?newGame=1"; else if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
             <button type="button" onClick={() => { setMenuOpen(false); setHelpOpen(true); }}>How to play</button>
             <a href={leaderboard ? "/" : "/leaderboard"}>{leaderboard ? "Back to game" : "Leaderboard"}</a>
-            {isLoaded && (isSignedIn ? <>{screenName === "" && <button type="button" onClick={() => { setMenuOpen(false); setNamePrompt(true); }}>Set screen name</button>}<button type="button" onClick={() => { setMenuOpen(false); openUserProfile(); }}>Account</button><SignOutButton><button type="button" onClick={() => { setMenuOpen(false); }}>Log out</button></SignOutButton></> : <SignInButton mode="modal"><button type="button" onClick={() => { setMenuOpen(false); }}>Login</button></SignInButton>)}
-            {install.showInstall && <button type="button" onClick={() => { setMenuOpen(false); install.openInstall(); }}>Install</button>}
+            {install.isInstalled === false && <button type="button" onClick={() => { setMenuOpen(false); install.openInstall(); }}>Install</button>}
+            <a href="https://appfun.net/feedback" target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Feedback</a>
+            {isLoaded && (isSignedIn ? <><button type="button" onClick={() => { setMenuOpen(false); openUserProfile(); }}>Account</button>{screenName === "" && <button type="button" onClick={() => { setMenuOpen(false); setNamePrompt(true); }}>Set screen name</button>}<SignOutButton><button type="button" onClick={() => { setMenuOpen(false); }}>Sign out</button></SignOutButton></> : <SignInButton mode="modal"><button type="button" onClick={() => { setMenuOpen(false); }}>Login</button></SignInButton>)}
             <HighScore deviceScore={deviceHighScore} className="mobile-menu-high-score" screenName={screenName} />
           </div>
         </div>
@@ -434,7 +515,8 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
 
     {leaderboard ? <Leaderboard /> : <section className={`game-layout${players.length > 2 ? " game-layout-multi" : ""}`} aria-label="Pips & Petals game">
       <div className="play-column">
-        <div className={`play-card${online ? " online-play-card" : ""}`}>
+        <div className={`play-card game-play-card${online ? " online-play-card" : ""}`}>
+          {displayedTheme.previous && <div key={displayedTheme.version} className="theme-crossfade" style={{ backgroundImage: `url("${displayedTheme.previous}")` }} aria-hidden="true" />}
           {online && <div className="online-player-strip">Playing {online.opponent} online</div>}
           <div className="play-card-top">
             <span className="round-mini">Round {round} of 13</span>
@@ -458,7 +540,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
           </div>
         </div>
 
-        <div className="scoring-heading"><span>{phase === "finished" ? "A lovely game, well played" : phase === "handoff" && !online ? "A fresh turn awaits" : canScore ? "Tap a card to score" : isBusy ? `Waiting for ${player.name}` : rolling ? "Rolling…" : "Roll to find your next score"}</span></div>
+        <div className="scoring-heading"><span>{phase === "finished" ? "A lovely game, well played" : phase === "handoff" && !online ? "A fresh turn awaits" : canScore ? "Tap a score to keep" : isBusy ? `Waiting for ${player.name}` : rolling ? "Rolling…" : "Roll to start your next hand"}</span></div>
         <div className="score-suggestions" aria-label="Suggested scores">
           {Array.from({ length: 3 }, (_, position) => <SuggestedScore key={position} suggestion={suggestions[position]} onChoose={chooseScore} />)}
           <button className="suggestion-card choose-score-button" type="button" disabled={suggestions.filter(Boolean).length !== 3} aria-hidden={suggestions.filter(Boolean).length !== 3 || undefined} onClick={() => setAllScoresOpen(true)}>
@@ -490,6 +572,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
       {!compactScorecard && scorecard}
     </section>}
 
+    {backgroundError && loadedBackground && <p className="background-load-error" role="alert">The next flower background couldn’t load. <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Try again</button></p>}
     {!online && phase === "finished" && !celebration && (players.filter(p => !p.computer).length === 1 && process.env.NEXT_PUBLIC_CONVEX_URL ? <SaveLocalScore score={totalScore(players.find(p => !p.computer)!.scores, players.find(p => !p.computer)!.bonus)} name={screenName} /> : <p>Local multiplayer scores are saved on this device.</p>)}
 
     {namePrompt && !loading && <div className="modal-backdrop" role="presentation" onKeyDown={event => { if (event.key === "Escape" && !nameBusy) setNamePrompt(false); }}><section className="rules-modal" role="dialog" aria-modal="true" aria-labelledby="screen-name-title">
@@ -535,19 +618,6 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
 
     {lobbyOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLobbyOpen(false); }}><section className="rules-modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title"><button className="modal-close" type="button" onClick={() => setLobbyOpen(false)} aria-label="Close online lobby">×</button><OnlineLobby onBack={() => { setLobbyOpen(false); setSetupOpen(true); }} /></section></div>}
 
-    {helpOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setHelpOpen(false); }}>
-      <section className="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
-        <button className="modal-close" type="button" onClick={() => setHelpOpen(false)} aria-label="Close rules">×</button>
-        <h2 id="rules-title">How to play.</h2>
-        <p>{state.mode === "solo" ? "Play on your own and aim for your highest score. After scoring, roll again to start your next turn." : state.mode === "computer" ? "Player 2 is the computer opponent." : "Take turns in player order. After scoring, pass the device to the next player and tap Ready."} On your turn, roll all five dice, then choose which dice to keep before rolling again. You can roll up to three times.</p>
-        <div className="rules-steps">
-          <div><b>01</b><span><strong>Roll</strong> Start with all five dice.</span></div>
-          <div><b>02</b><span><strong>Hold</strong> Tap dice to keep them. Roll the rest up to twice more.</span></div>
-          <div><b>03</b><span><strong>Score</strong> Choose one open category. Every category is used once.</span></div>
-        </div>
-        <p className="rules-note">Reach 63 in the upper section for a 35-point bonus. Your first five of a kind automatically scores 50 and ends your turn. Every additional five of a kind automatically earns +100, with no limit on repeats, if you previously scored 50 in that category. The game also automatically scores the matching upper box if it is open. If that box is filled, choose an open lower category for your joker score: Full house scores 25, Small straight 30, Large straight 40, and the other lower categories score the dice total. You cannot reroll after collecting the bonus. If the lower section is full, the game automatically fills an open upper box. The computer chooses its own category. Scoring zero in Five of a kind means you cannot earn these bonuses. {state.mode === "solo" ? "Your game ends after thirteen rounds, with all categories filled. Try to beat your score next time." : "Highest total after thirteen rounds wins."}</p>
-        <button className="rules-done" type="button" onClick={() => setHelpOpen(false)}>Got it</button>
-      </section>
-    </div>}
+    {helpOpen && <HowToPlay onClose={() => setHelpOpen(false)} />}
   </main></div></div>;
 }

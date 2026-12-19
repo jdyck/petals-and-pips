@@ -7,6 +7,8 @@ type InstallPromptEvent = Event & { prompt: () => Promise<unknown> };
 
 export function useHomeScreenInstall() {
   const [showInstall, setShowInstall] = useState(false);
+  const [isInstalled, setIsInstalled] = useState<boolean | null>(null);
+  const [isAppleDevice, setIsAppleDevice] = useState(false);
   const [open, setOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [offlineReady, setOfflineReady] = useState(false);
@@ -18,13 +20,18 @@ export function useHomeScreenInstall() {
     // iPadOS Safari can report a desktop Mac user agent.
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
       || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const updateInstall = () => setShowInstall(isIOS && !iosNavigator.standalone && !displayMode.matches);
+    setIsAppleDevice(isIOS);
+    const updateInstall = () => {
+      const standalone = !!iosNavigator.standalone || displayMode.matches;
+      setIsInstalled(standalone);
+      setShowInstall(isIOS && !standalone);
+    };
     updateInstall();
     const capturePrompt = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as InstallPromptEvent);
     };
-    const installed = () => { setInstallPrompt(null); setShowInstall(false); };
+    const installed = () => { setInstallPrompt(null); setShowInstall(false); setIsInstalled(true); };
     window.addEventListener("beforeinstallprompt", capturePrompt);
     window.addEventListener("appinstalled", installed);
     displayMode.addEventListener("change", updateInstall);
@@ -70,12 +77,12 @@ export function useHomeScreenInstall() {
       <section className="rules-modal" role="dialog" aria-modal="true" aria-labelledby="install-title">
         <button className="modal-close" type="button" onClick={() => setOpen(false)} aria-label="Close install instructions">×</button>
         <h2 id="install-title">Add to Home Screen</h2>
-        <p>Open this game in Safari, then:</p>
+        {isAppleDevice ? <><p>Open this game in Safari, then:</p>
         <ol>
           <li>Tap the <strong>Share</strong> button (the square with an upward arrow).</li>
           <li>Choose <strong>Add to Home Screen</strong> in the share menu.</li>
           <li>Tap <strong>Add</strong>, then open <strong>Pips &amp; Petals</strong> from your Home Screen.</li>
-        </ol>
+        </ol></> : <p>Open your browser’s menu and choose Install app or Add to Home Screen, if available. Your browser may also show an install icon in the address bar.</p>}
         <p className="rules-note" role="status">{offlineReady
           ? "Ready for offline play. Open the Home Screen app once while online to finish setting it up."
           : offlineUnavailable
@@ -87,6 +94,7 @@ export function useHomeScreenInstall() {
 
   return {
     showInstall: showInstall || installPrompt !== null,
+    isInstalled,
     openInstall: () => {
       if (installPrompt) {
         void installPrompt.prompt();

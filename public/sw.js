@@ -1,5 +1,5 @@
 // Bump this version when deploying a new build so its entire shell is cached.
-const CACHE_NAME = "pips-and-petals-shell-v23";
+const CACHE_NAME = "pips-and-petals-shell-v24";
 const APP_ROOT = "/";
 const APP_ROUTES = [APP_ROOT, "/pass-and-play"];
 
@@ -29,15 +29,25 @@ self.addEventListener("install", (event) => {
       await cache.put(asset, response.clone());
       if (asset.endsWith(".css")) {
         const css = await response.text();
-        const fonts = new Set();
         for (const match of css.matchAll(/url\(\s*["']?([^\s"')]+)["']?\s*\)/g)) {
           const url = new URL(match[1], new URL(asset, self.location.origin));
-          if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) fonts.add(url.pathname);
+          if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) assets.add(url.pathname);
         }
-        await Promise.all([...fonts].map(cacheAsset));
+      } else if (asset.endsWith(".js") && asset.startsWith("/_next/static/")) {
+        const script = await response.text();
+        // Turbopack lists lazy-loaded chunks as quoted static paths in the parent chunk.
+        for (const match of script.matchAll(/["'](static\/chunks\/[a-zA-Z0-9_./~-]+\.(?:js|css))["']/g)) {
+          assets.add("/_next/" + match[1]);
+        }
       }
     }
-    await Promise.all([...assets].map(cacheAsset));
+    const cached = new Set();
+    while (true) {
+      const pending = [...assets].filter((asset) => !cached.has(asset));
+      if (!pending.length) break;
+      pending.forEach((asset) => cached.add(asset));
+      await Promise.all(pending.map(cacheAsset));
+    }
     await self.skipWaiting();
   })());
 });
