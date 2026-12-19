@@ -14,7 +14,7 @@
   --accent-disabled: #76869b;
   --surface-hover: #dce5f1;
   --suggestion-surface: #f4f7fb;
-  --game-background: url('/bgs/01-pink-wild-rose.webp');
+  --game-background: url('/bgs/optimized/01-pink-wild-rose.webp');
   --sans: var(--font-nunito-sans), Arial, sans-serif;
   --display: var(--font-cormorant), Georgia, serif;
 }
@@ -42,10 +42,11 @@ button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:f
 .header-button { min-width: 136px; min-height: 35px; padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 0; background: transparent; color: var(--ink); font-size: 11px; font-weight: 400; letter-spacing: 2.5px; text-transform: uppercase; cursor: pointer; transition: background .15s ease; }
 .new-game-button { justify-self: start; }
 .mobile-menu { display: block; position: relative; }
-.mobile-menu summary { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-strong); cursor: pointer; list-style: none; }
-.mobile-menu summary::-webkit-details-marker { display: none; }
-.mobile-menu summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.mobile-menu-panel { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; min-width: 180px; padding: 6px; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 8px 24px #25344d24; }
+.mobile-menu-toggle { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); background: transparent; color: inherit; cursor: pointer; }
+.mobile-menu-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.mobile-menu-panel { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; min-width: 180px; padding: 6px; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 8px 24px #25344d24; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms; }
+.mobile-menu-panel[data-open="true"] { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 180ms ease, transform 180ms ease, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .mobile-menu-panel, .mobile-menu-panel[data-open="true"] { transition: none; } }
 .mobile-menu-high-score { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; padding: 12px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; }
 .mobile-menu-high-score span { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .device-high-score { display: none; }

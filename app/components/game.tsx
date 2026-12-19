@@ -190,11 +190,13 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
     } catch (error) { setNameError(error instanceof Error ? error.message : "Could not save your screen name."); }
     finally { setNameBusy(false); }
   }
-  const menuRef = useRef<HTMLDetailsElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     function dismissMenu(event: PointerEvent) {
       const menu = menuRef.current;
-      if (menu && !menu.contains(event.target as Node)) menu.open = false;
+      if (menu && !menu.contains(event.target as Node)) setMenuOpen(false);
     }
     document.addEventListener("pointerdown", dismissMenu);
     return () => document.removeEventListener("pointerdown", dismissMenu);
@@ -397,17 +399,17 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
       <button className="header-button new-game-button" type="button" onClick={() => { if (leaderboard) window.location.href = "/"; else if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
       <h1 className="brand-name">Pips &amp; Petals</h1>
       <div className="topbar-right">
-        <details ref={menuRef} className="mobile-menu" onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}>
-          <summary aria-label="Game menu"><List size={24} aria-hidden="true" /></summary>
-          <div className="mobile-menu-panel">
-            <button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
-            <button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; setHelpOpen(true); }}>How to play</button>
+        <div ref={menuRef} className="mobile-menu" onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButtonRef.current?.focus(); } }} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false); }}>
+          <button ref={menuButtonRef} className="mobile-menu-toggle" type="button" aria-label="Game menu" aria-expanded={menuOpen} aria-controls="game-menu-panel" onClick={() => setMenuOpen((open) => !open)}><List size={24} aria-hidden="true" /></button>
+          <div id="game-menu-panel" className="mobile-menu-panel" data-open={menuOpen} inert={!menuOpen} aria-hidden={!menuOpen}>
+            <button type="button" onClick={() => { setMenuOpen(false); if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
+            <button type="button" onClick={() => { setMenuOpen(false); setHelpOpen(true); }}>How to play</button>
             <a href={leaderboard ? "/" : "/leaderboard"}>{leaderboard ? "Back to game" : "Leaderboard"}</a>
-            {isLoaded && (isSignedIn ? <>{screenName === "" && <button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; setNamePrompt(true); }}>Set screen name</button>}<button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; openUserProfile(); }}>Account</button><SignOutButton><button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; }}>Log out</button></SignOutButton></> : <SignInButton mode="modal"><button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; }}>Login</button></SignInButton>)}
-            {install.showInstall && <button type="button" onClick={(event) => { event.currentTarget.closest("details")!.open = false; install.openInstall(); }}>Install</button>}
+            {isLoaded && (isSignedIn ? <>{screenName === "" && <button type="button" onClick={() => { setMenuOpen(false); setNamePrompt(true); }}>Set screen name</button>}<button type="button" onClick={() => { setMenuOpen(false); openUserProfile(); }}>Account</button><SignOutButton><button type="button" onClick={() => { setMenuOpen(false); }}>Log out</button></SignOutButton></> : <SignInButton mode="modal"><button type="button" onClick={() => { setMenuOpen(false); }}>Login</button></SignInButton>)}
+            {install.showInstall && <button type="button" onClick={() => { setMenuOpen(false); install.openInstall(); }}>Install</button>}
             <HighScore deviceScore={deviceHighScore} className="mobile-menu-high-score" screenName={screenName} />
           </div>
-        </details>
+        </div>
       </div>
     </header>
 

@@ -1,19 +1,19 @@
 import { ConvexProvider } from "./components/convex-provider";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Nunito_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const nunitoSans = Nunito_Sans({
-  subsets: ["latin"],
-  weight: ["400", "600"],
+const nunitoSans = localFont({
+  src: "./fonts/nunito-sans-latin.woff2",
+  weight: "400 600",
   display: "swap",
   variable: "--font-nunito-sans",
 });
 
-const display = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const display = localFont({
+  src: "./fonts/cormorant-garamond-latin.woff2",
+  weight: "400 600",
   display: "swap",
   variable: "--font-cormorant",
 });

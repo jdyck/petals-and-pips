@@ -11,7 +11,7 @@ vm.runInNewContext(transpile(fs.readFileSync(path.join(__dirname, "../app/lib/ga
 const { randomGameTheme, gameThemeStyle } = context.exports;
 
 test("every supplied floral background has a theme and an optimized image", () => {
-  const originals = fs.readdirSync(path.join(__dirname, "../public/bgs")).filter((file) => /^\d\d-.*\.png$/.test(file));
+  const originals = fs.readdirSync(path.join(__dirname, "../public/bgs/original")).filter((file) => /^\d\d-.*\.png$/.test(file));
   assert.equal(themes.length, 30);
   assert.equal(new Set(themes.map((theme) => theme.id)).size, originals.length);
   for (const original of originals) {
