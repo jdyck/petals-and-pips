@@ -228,8 +228,26 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
   }, [theme.background, themeChosen, loadAttempt]);
   const [helpOpen, setHelpOpen] = useState(false);
 
+  const [signInPromptDismissed, setSignInPromptDismissed] = useState<boolean | null>(null);
+  useEffect(() => {
+    try { setSignInPromptDismissed(sessionStorage.getItem("pips-declined-sign-in") === "1"); }
+    catch { setSignInPromptDismissed(false); }
+  }, []);
+  function declineSignIn() {
+    try { sessionStorage.setItem("pips-declined-sign-in", "1"); } catch { /* Keep the choice for this visit. */ }
+    setSignInPromptDismissed(true);
+  }
   const [setupOpen, setSetupOpen] = useState(false);
   const [lobbyOpen, setLobbyOpen] = useState(false);
+  useEffect(() => {
+    if (leaderboard) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("newGame") === "1") {
+      url.searchParams.delete("newGame");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      setSetupOpen(true);
+    }
+  }, [leaderboard]);
   useEffect(() => {
     if (sessionStorage.getItem("pips-open-lobby") === "1") {
       sessionStorage.removeItem("pips-open-lobby");
@@ -273,6 +291,7 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
   const humanTurn = onlineTurn && (phase === "ready" || phase === "playing" || (!!online && phase === "handoff"));
   const diceVisible = phase !== "handoff" && phase !== "finished";
   const loading = !leaderboard && (!themeChosen || loadedBackground !== theme.background || (diceVisible && !continuingOnline && !readyDice.every(Boolean)));
+  const showSignInPrompt = !leaderboard && !online && !loading && isLoaded && !isSignedIn && signInPromptDismissed === false;
   const canStartRoll = !loading && humanTurn && !rolling && rollsLeft > 0 && !celebration;
   const canRoll = canStartRoll && !(dice.length > 0 && held.every(Boolean));
   const canScore = (phase === "playing" || (!!online && phase === "handoff")) && humanTurn && dice.length === 5 && !rolling && !celebration;
@@ -396,13 +415,13 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
     {loading && <GameLoading error={backgroundError} onRetry={() => { setBackgroundError(false); setLoadAttempt((attempt) => attempt + 1); }} />}
     <div className={`game-wrapper${loading ? " is-loading" : ""}`} inert={loading} aria-hidden={loading} aria-busy={loading}><main className="page-shell">
     <header className="topbar">
-      <button className="header-button new-game-button" type="button" onClick={() => { if (leaderboard) window.location.href = "/"; else if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
+      <button className="header-button new-game-button" type="button" onClick={() => { if (leaderboard) window.location.href = "/?newGame=1"; else if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
       <h1 className="brand-name">Pips &amp; Petals</h1>
       <div className="topbar-right">
         <div ref={menuRef} className="mobile-menu" onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButtonRef.current?.focus(); } }} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false); }}>
           <button ref={menuButtonRef} className="mobile-menu-toggle" type="button" aria-label="Game menu" aria-expanded={menuOpen} aria-controls="game-menu-panel" onClick={() => setMenuOpen((open) => !open)}><List size={24} aria-hidden="true" /></button>
           <div id="game-menu-panel" className="mobile-menu-panel" data-open={menuOpen} inert={!menuOpen} aria-hidden={!menuOpen}>
-            <button type="button" onClick={() => { setMenuOpen(false); if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
+            <button type="button" onClick={() => { setMenuOpen(false); if (leaderboard) window.location.href = "/?newGame=1"; else if (online) online.leave(); else { setNextMode(state.mode); setSetupOpen(true); } }}>{online ? "Leave game" : "New game"}</button>
             <button type="button" onClick={() => { setMenuOpen(false); setHelpOpen(true); }}>How to play</button>
             <a href={leaderboard ? "/" : "/leaderboard"}>{leaderboard ? "Back to game" : "Leaderboard"}</a>
             {isLoaded && (isSignedIn ? <>{screenName === "" && <button type="button" onClick={() => { setMenuOpen(false); setNamePrompt(true); }}>Set screen name</button>}<button type="button" onClick={() => { setMenuOpen(false); openUserProfile(); }}>Account</button><SignOutButton><button type="button" onClick={() => { setMenuOpen(false); }}>Log out</button></SignOutButton></> : <SignInButton mode="modal"><button type="button" onClick={() => { setMenuOpen(false); }}>Login</button></SignInButton>)}
@@ -490,7 +509,15 @@ export default function Game({ initialMode = "solo", initialState, initialTheme,
 
     {celebration && <Celebration award={celebration} onContinue={() => dispatch({ type: "dismissCelebration" })} shading={diceShading} />}
 
-    {setupOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSetupOpen(false); }}>
+    {showSignInPrompt && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) declineSignIn(); }}><section className="rules-modal sign-in-prompt" role="dialog" aria-modal="true" aria-labelledby="sign-in-prompt-title">
+      <button className="modal-close" type="button" onClick={declineSignIn} aria-label="Close">×</button>
+      <h2 id="sign-in-prompt-title">Save your scores</h2>
+      <p>Sign in to save your scores to the leaderboard.</p>
+      <SignInButton mode="modal"><button className="rules-done" type="button">Sign in or create an account</button></SignInButton>
+      <button className="header-button" type="button" onClick={declineSignIn}>Play without signing in</button>
+    </section></div>}
+
+    {setupOpen && !showSignInPrompt && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSetupOpen(false); }}>
       <section className="rules-modal setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
         <button className="modal-close" type="button" onClick={() => setSetupOpen(false)} aria-label="Close game setup">×</button>
         <h2 id="setup-title">New game</h2>

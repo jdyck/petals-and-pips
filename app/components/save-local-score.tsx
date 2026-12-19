@@ -18,6 +18,6 @@ export function SaveLocalScore({ score, name }: { score: number; name: string | 
     return () => { active = false; };
   }, [isAuthenticated, name, score, id, save, attempt]);
   if (status === "error") return <p role="alert">Could not save your score. <button type="button" onClick={() => setAttempt(n => n + 1)}>Retry</button></p>;
-  if (status === "saved") return <p>Your score was saved to the leaderboard.</p>;
-  return <p>{status === "saving" ? "Saving your score…" : isAuthenticated ? "Set a screen name to save your score." : "Sign in to save your score to the leaderboard."}</p>;
+  if (status === "saved" || status === "saving") return null;
+  return <p>{isAuthenticated ? "Set a screen name to save your score." : "Sign in to save your score to the leaderboard."}</p>;
 }

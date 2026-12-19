@@ -163,6 +163,14 @@ button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:f
 .rules-steps strong { margin-right: 5px; color: var(--ink); font-weight: 600; }
 .rules-modal .rules-note { padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
 .rules-done { margin-top: 18px; }
+.sign-in-prompt { padding-top: 60px; }
+.sign-in-prompt h2, .sign-in-prompt > p { text-align: center; }
+.sign-in-prompt h2 { margin-right: 0; }
+.sign-in-prompt .header-button { width: 100%; min-height: 48px; margin-top: 12px; }
+@media (max-width: 420px) {
+  .sign-in-prompt { padding: 60px 20px 24px; }
+  .sign-in-prompt .rules-done, .sign-in-prompt .header-button { letter-spacing: 1px; }
+}
 .game-mode-options { display: grid; gap: 8px; min-width: 0; margin: 20px 0 18px; padding: 0; border: 0; }
 .game-mode-options legend { margin-bottom: 8px; padding: 0; color: var(--ink); font-weight: 600; }
 .game-mode-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink); background: var(--card); text-align: left; cursor: pointer; }
