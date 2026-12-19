@@ -231,7 +231,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:f
   .game-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 20px; }
   .game-layout > .scoreboard-card { display: none; }
   .scorecard-toggle { display: block; width: 100%; min-height: 44px; margin-top: 16px; padding: 10px 14px; background: var(--card); }
-  .play-card { height: 300px; padding: 18px 16px 24px; }
+  .play-card { height: 300px; margin-left: calc(-1 * max(16px, env(safe-area-inset-left))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right))); padding: 18px calc(16px + max(16px, env(safe-area-inset-right))) 24px calc(16px + max(16px, env(safe-area-inset-left))); border-radius: 0; }
   .play-actions .roll-button { width: min(240px, 50%); }
   .round-mini { font-size: 11px; letter-spacing: 2px; }
   .die-button { height: 110px; }
@@ -250,7 +250,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, .score-table-wrap:f
   .subtotal-row th { font-size: 12px; }
 }
 @media (max-width: 420px) {
-  .play-card { height: 285px; padding-right: 12px; padding-left: 12px; }
+  .play-card { height: 285px; padding-right: calc(12px + max(16px, env(safe-area-inset-right))); padding-left: calc(12px + max(16px, env(safe-area-inset-left))); }
   .die-scene { --die-size: 47px; width: 55px; height: 88px; }
   .die-button { height: 100px; }
   .roll-button { font-size: 11px; letter-spacing: 2px; }
